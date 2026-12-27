@@ -121,6 +121,24 @@ export const checks = {
   'bg-first-missing': 'assert [first_missing(x) for x in ([1,2,0],[3,4,-1,1],[7,8,9],[1,1])]==[3,2,1,2]',
   'bg-serialize-tree': T + 's=serialize(T(1,T(23),T(4,T(-5))))\nr=deserialize(s)\nassert serialize(r)==s and (r.val,r.left.val,r.right.val,r.right.left.val)==(1,23,4,-5)',
   'bg-n-queens': 'assert [total_queens(n) for n in (1,4,5,6)]==[1,2,10,4]',
+
+  'cx-counting-bits': 'assert count_bits(5)==[0,1,1,2,1,2]',
+  'cx-reverse-bits': 'assert reverse_bits(1)==2**31 and reverse_bits(43261596)==964176192',
+  'cx-trie-prefix': 't={"a":{"b":{}}}\nassert starts_with(t,"ab") and not starts_with(t,"b")',
+  'cx-merge-intervals': 'assert merge([[8,9],[1,3],[2,6]])==[[1,6],[8,9]]',
+  'cx-jump-game-ii': 'assert jump([2,3,1,1,4])==2 and jump([0])==0',
+  'bl-power-of-two': 'assert [n for n in range(-2,40) if is_power_of_two(n)]==[1,2,4,8,16,32]',
+  'bl-single-number-ii': 'assert single_number([2,2,3,2])==3 and single_number([0,1,0,1,0,1,99])==99 and single_number([-2,-2,1,1,-2,1,-4])==-4',
+  'bl-replace-words': 'assert replace_words(["cat","bat","rat"],"the cattle was rattled by the battery")=="the cat was rat by the bat" and replace_words(["a","aa"],"aab c")=="a c"',
+  'bl-word-dictionary': 'd=WordDictionary()\nfor w in ("bad","dad","mad"): d.add(w)\nassert [d.search(w) for w in ("pad","bad",".ad","b..","ba","b.","....")]==[False,True,True,True,False,False,False]',
+  'bl-assign-cookies': 'assert content_children([1,2,3],[1,1])==1 and content_children([1,2],[1,2,3])==2 and content_children([2,1],[3,3])==2',
+  'bl-insert-interval': 'assert insert([[1,3],[6,9]],[2,5])==[[1,5],[6,9]] and insert([[1,2],[3,5],[6,7],[8,10],[12,16]],[4,8])==[[1,2],[3,10],[12,16]] and insert([],[5,7])==[[5,7]]',
+  'bl-non-overlapping': 'assert erase_overlap([[1,100],[11,22],[1,11],[2,12]])==2 and erase_overlap([[1,10],[11,20],[9,12]])==1 and erase_overlap([[1,2],[2,3]])==0',
+  'bg-missing-number': 'assert missing_number([3,0,1])==2 and missing_number([0,1])==2',
+  'bg-reverse-bits': 'assert reverse_bits(1)==2**31 and reverse_bits(43261596)==964176192',
+  'bg-trie-search': 't=Trie()\nt.insert("apple")\nassert t.search("apple") and not t.search("app") and not t.search("b")',
+  'bg-jump-game-ii': 'assert jump([2,3,1,1,4])==2 and jump([0])==0 and jump([2,3,0,1,4])==2',
+  'bg-meeting-rooms': 'assert can_attend([[10,11],[9,10]]) and not can_attend([[0,30],[5,10]])',
 };
 
 // What LeetCode provides, plus a step limit so a wrong option that loops

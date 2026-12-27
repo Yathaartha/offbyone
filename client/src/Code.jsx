@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 
 const TOKEN =
-  /(#.*)|("[^"]*")|(\b(?:def|return|for|in|if|elif|else|while|not|and|or|is|class|nonlocal|continue|lambda|None|True|False)\b)|(\b\d+\b)|(@?\w+)/g;
+  /(#.*)|("[^"]*")|(\b(?:def|return|for|in|if|elif|else|while|not|and|or|is|class|nonlocal|continue|break|lambda|None|True|False)\b)|(\b\d+\b)|(@?\w+)/g;
 const KINDS = ['comment', 'string', 'keyword', 'number'];
 
 export function highlight(line) {

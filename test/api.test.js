@@ -95,6 +95,16 @@ test('the server grades answers, ignores repeats and drops junk', async () => {
   assert.equal((await c('POST', '/reviews', { events })).body.progress.cards['bl-two-sum'].seen, 2);
 });
 
+test('“I don’t know” counts as a miss', async () => {
+  const c = client();
+  await c('POST', '/signup', { ...ada, email: 'e@example.com' });
+  const events = [event('0010', -1), event('0011', -1, { cardId: 'bg-binary-search' })];
+  const { cards } = (await c('POST', '/reviews', { events })).body.progress;
+  for (const id of ['bl-two-sum', 'bg-binary-search']) {
+    assert.deepEqual([cards[id].seen, cards[id].correct, cards[id].box], [1, 0, 0]);
+  }
+});
+
 test('changing the password signs out other devices', async () => {
   const [a, b] = [client(), client()];
   const user = { ...ada, email: 'c@example.com' };

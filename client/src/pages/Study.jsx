@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearch } from 'wouter';
 import { isCorrect } from '../../../shared/progress.js';
-import { buildSession, matches, readFilters } from '../deck.js';
+import { buildSession, isDue, matches, readFilters } from '../deck.js';
 import { Difficulty, FlashCard } from '../FlashCard.jsx';
 import { CheckIcon, CrossIcon } from '../icons.jsx';
 import { useStore } from '../store.jsx';
@@ -14,11 +14,14 @@ export default function Study() {
 
 function Session({ search, onAgain }) {
   const { cards, progress, user, answer, guessed } = useStore();
+  const params = new URLSearchParams(search);
+  const id = params.get('card');
+  const reviewing = params.has('due');
+  const exit = id ? '/cards' : '/';
   const [deck, setDeck] = useState(() => {
-    const id = new URLSearchParams(search).get('card');
     if (id) return cards.filter((c) => c.id === id);
     const filters = readFilters(search);
-    return buildSession(cards.filter((c) => matches(c, filters)), progress);
+    return buildSession(cards.filter((c) => matches(c, filters) && (!reviewing || isDue(progress, c))), progress);
   });
   const [size] = useState(deck.length);
   const [at, setAt] = useState(0);
@@ -57,8 +60,8 @@ function Session({ search, onAgain }) {
   if (!size) {
     return (
       <main className="center-note">
-        <h1>No cards match</h1>
-        <p>Try fewer filters.</p>
+        <h1>{reviewing ? 'All caught up' : 'No cards match'}</h1>
+        <p>{reviewing ? 'Nothing is due for review right now.' : 'Try fewer filters.'}</p>
         <Link className="btn primary" href="/">Choose cards</Link>
       </main>
     );
@@ -90,7 +93,7 @@ function Session({ search, onAgain }) {
         )}
         <div className="start-bar">
           <button type="button" className="btn primary large" onClick={onAgain}>Go again</button>
-          <Link className="btn large" href="/">Done</Link>
+          <Link className="btn large" href={exit}>Done</Link>
         </div>
       </main>
     );
@@ -99,7 +102,7 @@ function Session({ search, onAgain }) {
   return (
     <main className="study">
       <div className="study-bar">
-        <Link href="/" className="btn icon-btn quiet" aria-label="End session"><CrossIcon /></Link>
+        <Link href={exit} className="btn icon-btn quiet" aria-label="End session"><CrossIcon /></Link>
         <div className="segments" role="img" aria-label={`Card ${at + 1} of ${deck.length}`}>
           {deck.map((c, i) => <span key={i} className={i < at ? 'done' : i === at ? 'now' : ''} />)}
         </div>

@@ -694,4 +694,78 @@ def diameter(root):
     why: 'Finding the position is O(log n), but `insert` has to shift everything after it, which is O(n). Two heaps bring adding down to O(log n) and keep the median at O(1).',
     remember: 'Finding a spot in a sorted list is cheap. Inserting there isn’t.',
   },
+  {
+    id: 'cx-counting-bits', difficulty: 'easy', topic: 'Bit Manipulation',
+    title: 'Counting Bits', lc: 338, slug: 'counting-bits', ask: 'time',
+    prompt: 'It counts the 1 bits of every number from 0 to n. What is the time complexity?',
+    code: `def count_bits(n):
+    bits = [0] * (n + 1)
+    for i in range(1, n + 1):
+        bits[i] = bits[i >> 1] + (i & 1)
+    return bits`,
+    options: ['O(n)', 'O(n log n)', 'O(log n)', 'O(n²)'],
+    why: '`i >> 1` is i without its last bit, and its count is already in the list. So each number takes O(1). Counting the bits of every number from scratch would be O(n log n).',
+    remember: 'Dropping the last bit gives a smaller number you have already solved.',
+  },
+  {
+    id: 'cx-reverse-bits', difficulty: 'easy', topic: 'Bit Manipulation',
+    title: 'Reverse Bits', lc: 190, slug: 'reverse-bits', ask: 'time',
+    prompt: 'n is a 32-bit number. What is the time complexity?',
+    code: `def reverse_bits(n):
+    res = 0
+    for _ in range(32):
+        res = (res << 1) | (n & 1)
+        n >>= 1
+    return res`,
+    options: ['O(1)', 'O(n)', 'O(log n)', 'O(n log n)'],
+    why: 'The loop always runs 32 times, whatever n is. A fixed amount of work is constant, even when the constant isn’t 1.',
+    remember: 'A loop with a fixed count is O(1).',
+  },
+  {
+    id: 'cx-trie-prefix', difficulty: 'medium', topic: 'Tries',
+    title: 'Implement Trie (Prefix Tree)', lc: 208, slug: 'implement-trie-prefix-tree', ask: 'time',
+    prompt: 'The trie holds n words. What does looking up a prefix of length L cost?',
+    code: `def starts_with(root, prefix):
+    node = root
+    for ch in prefix:
+        if ch not in node:
+            return False
+        node = node[ch]
+    return True`,
+    options: ['O(L)', 'O(n)', 'O(n · L)', 'O(L log n)'],
+    why: 'Each letter is one dict lookup, and the walk never looks at words that start differently. Whether there are ten words or ten million makes no difference.',
+    remember: 'A trie lookup depends on the word’s length, not on how many words there are.',
+  },
+  {
+    id: 'cx-merge-intervals', difficulty: 'medium', topic: 'Greedy & Intervals',
+    title: 'Merge Intervals', lc: 56, slug: 'merge-intervals', ask: 'time',
+    prompt: 'What is the time complexity?',
+    code: `def merge(intervals):
+    out = []
+    for start, end in sorted(intervals):
+        if out and start <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], end)
+        else:
+            out.append([start, end])
+    return out`,
+    options: ['O(n log n)', 'O(n)', 'O(n²)', 'O(log n)'],
+    why: 'The loop is a single O(n) pass, but `sorted` runs before it and costs O(n log n). The larger cost wins.',
+    remember: 'Most interval problems cost one sort plus one pass.',
+  },
+  {
+    id: 'cx-jump-game-ii', difficulty: 'medium', topic: 'Greedy & Intervals',
+    title: 'Jump Game II', lc: 45, slug: 'jump-game-ii', ask: 'time',
+    prompt: 'It finds the fewest jumps to the end. What is the time complexity?',
+    code: `def jump(nums):
+    jumps = end = far = 0
+    for i in range(len(nums) - 1):
+        far = max(far, i + nums[i])
+        if i == end:
+            jumps += 1
+            end = far
+    return jumps`,
+    options: ['O(n)', 'O(n²)', 'O(n · max(nums))', 'O(2ⁿ)'],
+    why: 'It never tries individual jumps. It only tracks how far the current jump and the next one can reach, so each index is visited once. A DP that tries every jump from every index would be O(n²).',
+    remember: 'Reach as far as you can, and count a jump only when you must.',
+  },
 ];

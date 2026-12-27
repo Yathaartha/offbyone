@@ -1,21 +1,41 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { DIFFICULTIES, DIFFICULTY_NAMES, isDue, isLearned, matches, noFilters, SESSION_SIZE, studyUrl, TYPES } from '../deck.js';
 import { FlashCard } from '../FlashCard.jsx';
 import { useStore } from '../store.jsx';
 
 const SAMPLE = 'cx-two-sum-slice';
+const FILTERS = 'offbyone.filters';
+
+/** The filters from last time, minus anything that no longer exists. */
+function savedFilters(cards) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FILTERS));
+    return Object.fromEntries(
+      Object.keys(noFilters).map((k) => [k, saved[k].filter((v) => cards.some((c) => c[k] === v))]),
+    );
+  } catch {
+    return noFilters;
+  }
+}
 
 export default function Home() {
   const { cards, user, progress, answer } = useStore();
   const [, go] = useLocation();
-  const [filters, setFilters] = useState(noFilters);
+  const [filters, setFilters] = useState(() => savedFilters(cards));
+  useEffect(() => {
+    try {
+      localStorage.setItem(FILTERS, JSON.stringify(filters));
+    } catch {
+      // Storage is blocked. The filters just won't be remembered.
+    }
+  }, [filters]);
   // Decided once, so answering the sample card doesn't swap the page under you.
   const [isNew] = useState(() => Object.keys(progress.cards).length === 0);
 
   const topics = useMemo(() => [...new Set(cards.map((c) => c.topic))].sort(), [cards]);
   const matching = cards.filter((c) => matches(c, filters));
-  const due = matching.filter((c) => isDue(progress, c)).length;
+  const due = cards.filter((c) => isDue(progress, c)).length;
   const count = Math.min(matching.length, SESSION_SIZE);
 
   const toggle = (key, value) =>
@@ -49,6 +69,11 @@ export default function Home() {
             {due > 0 ? `${due} ${due === 1 ? 'card is' : 'cards are'} ready to review.` : 'Nothing to review right now. Try some new cards.'}
             {!user && <> <Link href="/signup">Create an account</Link> to keep your progress on every device.</>}
           </p>
+          {due > 0 && (
+            <div className="row">
+              <Link className="btn primary large" href="/study?due=1">Review {Math.min(due, SESSION_SIZE)} {due === 1 ? 'card' : 'cards'}</Link>
+            </div>
+          )}
         </section>
       )}
 

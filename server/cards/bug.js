@@ -612,4 +612,86 @@ def deserialize(data):
     why: 'Cells on a “/” diagonal share r + c, and cells on a “\\” diagonal share r − c. `down` stores r − c, so looking up r + c in it checks the wrong thing.',
     remember: 'One diagonal keeps r + c the same, the other r − c.',
   },
+  {
+    id: 'bg-missing-number', difficulty: 'easy', topic: 'Bit Manipulation',
+    title: 'Missing Number', lc: 268, slug: 'missing-number',
+    prompt: 'The list holds all but one of the numbers 0 to n. This returns 1 for [3, 0, 1] instead of 2. Tap the line to fix.',
+    code: `def missing_number(nums):
+    res = 0
+    for i, n in enumerate(nums):
+        res ^= i ^ n
+    return res`,
+    bugLine: 2, fix: '    res = len(nums)',
+    why: 'Each number should cancel against its index, but the indices only go up to n − 1. The number n has no partner unless you put it in at the start.',
+    remember: 'n items have indices 0 to n − 1. Handle n itself separately.',
+  },
+  {
+    id: 'bg-reverse-bits', difficulty: 'easy', topic: 'Bit Manipulation',
+    title: 'Reverse Bits', lc: 190, slug: 'reverse-bits',
+    prompt: 'It should reverse all 32 bits, but returns 1 for the input 1. Tap the line to fix.',
+    code: `def reverse_bits(n):
+    res = 0
+    while n:
+        res = (res << 1) | (n & 1)
+        n >>= 1
+    return res`,
+    bugLine: 3, fix: '    for _ in range(32):',
+    why: 'The loop stops when only leading zeros are left, but those must become trailing zeros in the result. Always shift 32 times.',
+    remember: 'With a fixed width, leading zeros count too.',
+  },
+  {
+    id: 'bg-trie-search', difficulty: 'medium', topic: 'Tries',
+    title: 'Implement Trie (Prefix Tree)', lc: 208, slug: 'implement-trie-prefix-tree',
+    prompt: 'After adding only “apple”, a search for “app” returns True. Tap the line to fix.',
+    code: `class Trie:
+    def __init__(self):
+        self.root = {}
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            node = node.setdefault(ch, {})
+        node["end"] = True
+
+    def search(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node:
+                return False
+            node = node[ch]
+        return True`,
+    bugLine: 17, fix: '        return "end" in node',
+    why: 'Getting through all the letters only proves that some word starts this way. A whole word must also end here, and that is what the marker is for.',
+    remember: 'Prefix: the path exists. Word: the path exists and ends here.',
+  },
+  {
+    id: 'bg-jump-game-ii', difficulty: 'medium', topic: 'Greedy & Intervals',
+    title: 'Jump Game II', lc: 45, slug: 'jump-game-ii',
+    prompt: 'It returns 3 jumps for [2, 3, 1, 1, 4], but 2 are enough. Tap the line to fix.',
+    code: `def jump(nums):
+    jumps = end = far = 0
+    for i in range(len(nums)):
+        far = max(far, i + nums[i])
+        if i == end:
+            jumps += 1
+            end = far
+    return jumps`,
+    bugLine: 3, fix: '    for i in range(len(nums) - 1):',
+    why: 'The last index is the goal, and you never jump from it. When the current jump ends exactly there, the loop counts one jump too many.',
+    remember: 'You arrive at the last index. You don’t leave it.',
+  },
+  {
+    id: 'bg-meeting-rooms', difficulty: 'easy', topic: 'Greedy & Intervals',
+    title: 'Meeting Rooms', lc: 252, slug: 'meeting-rooms',
+    prompt: 'One person can attend 9 to 10 and then 10 to 11, but this says no. Tap the line to fix.',
+    code: `def can_attend(meetings):
+    meetings.sort()
+    for i in range(1, len(meetings)):
+        if meetings[i][0] <= meetings[i - 1][1]:
+            return False
+    return True`,
+    bugLine: 4, fix: '        if meetings[i][0] < meetings[i - 1][1]:',
+    why: 'A meeting that starts the moment another ends doesn’t clash with it. Whether touching ends count as overlap changes from problem to problem, so check the statement.',
+    remember: 'Ask whether touching ends overlap, then pick < or <=.',
+  },
 ];

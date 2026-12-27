@@ -112,6 +112,7 @@ code { font-family: var(--mono); font-variant-ligatures: none; font-size: 0.875e
 .hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: 3rem; align-items: center; }
 .hero > * { min-width: 0; }
 .hero .row { margin-top: 1.75rem; }
+.welcome .row { margin-top: 1.25rem; }
 .builder { margin-top: clamp(2.5rem, 6vw, 4.5rem); }
 .welcome + .builder { margin-top: 2.25rem; }
 .builder h3 { margin: 1.75rem 0 0.625rem; }
@@ -204,7 +205,7 @@ mark { background: var(--right); color: var(--paper); border-radius: 5px; paddin
 .remember code { background: color-mix(in srgb, var(--paper) 55%, transparent); }
 .lc-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.5rem; font-size: 0.9375rem; color: var(--muted); }
 .card-actions { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 0.5rem; min-height: 48px; margin-top: 1.75rem; padding-bottom: calc(0.875rem + env(safe-area-inset-bottom)); box-sizing: content-box; }
-.card-actions .primary { flex: 1; }
+.card-actions .primary, .card-actions .wide { flex: 1; }
 .hero .card-actions { position: static; padding-bottom: 0; }
 
 /* Study screen */

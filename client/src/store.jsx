@@ -54,7 +54,7 @@ export function StoreProvider({ children }) {
   const [saved, setSaved] = useState(emptyProgress);
   const [outbox, setOutbox] = useState(loadOutbox);
   const queue = useRef(outbox);
-  const sending = useRef(false);
+  const sending = useRef(null); // the send in progress, if any
   const signedIn = useRef(false);
 
   const updateOutbox = useCallback((events) => {
@@ -63,9 +63,7 @@ export function StoreProvider({ children }) {
     setOutbox(events);
   }, []);
 
-  const flush = useCallback(async () => {
-    if (sending.current || !signedIn.current) return;
-    sending.current = true;
+  const send = useCallback(async () => {
     try {
       while (queue.current.length && signedIn.current) {
         const batch = queue.current.slice(0, BATCH);
@@ -81,10 +79,16 @@ export function StoreProvider({ children }) {
         setUser(null);
       }
       // Otherwise the events stay in the outbox for the next try.
-    } finally {
-      sending.current = false;
     }
   }, [updateOutbox]);
+
+  const flush = useCallback(() => {
+    if (!signedIn.current) return Promise.resolve();
+    sending.current ??= send().finally(() => {
+      sending.current = null;
+    });
+    return sending.current;
+  }, [send]);
 
   const signIn = useCallback((data) => {
     signedIn.current = Boolean(data.user);
@@ -130,6 +134,10 @@ export function StoreProvider({ children }) {
       login: async (fields) => signIn(await api('POST', '/login', fields)),
       logout: async () => {
         await flush();
+        // Logging out clears this browser, so don't drop answers that never got through.
+        if (signedIn.current && queue.current.length) {
+          throw new Error('Your latest answers aren’t saved yet. Check your connection and try again.');
+        }
         await api('POST', '/logout');
         leave();
       },

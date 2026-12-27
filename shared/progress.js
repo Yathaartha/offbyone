@@ -12,6 +12,9 @@ export const LEARNED_BOX = 3;
 
 export const emptyProgress = () => ({ cards: {}, days: {} });
 
+/** The choice sent when someone says they don't know. It never matches an answer. */
+export const NO_IDEA = -1;
+
 /** For 'bug' cards the choice is a line number; otherwise options[0] is right. */
 export function isCorrect(card, choice) {
   return card.type === 'bug' ? choice === card.bugLine : choice === 0;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { isCorrect } from '../../shared/progress.js';
+import { isCorrect, NO_IDEA } from '../../shared/progress.js';
 import { Code, highlight, Rich } from './Code.jsx';
 import { DIFFICULTY_NAMES, shuffle, TYPES } from './deck.js';
 import { ArrowIcon, CheckIcon, CrossIcon, FlipIcon } from './icons.jsx';
@@ -141,9 +141,12 @@ export function FlashCard({ card, behind = 0, nextLabel = 'Next card', onAnswer,
         </div>
       </div>
 
-      <p className="sr-only" role="status">{answered && (correct ? 'Correct.' : 'Not quite.')}</p>
+      <p className="sr-only" role="status">{answered && verdict(choice, correct)}</p>
 
       <div className="card-actions">
+        {!answered && (
+          <button type="button" className={`btn ${card.type === 'bug' ? '' : 'wide'}`} onClick={() => answer(NO_IDEA)}>I don’t know</button>
+        )}
         {!answered && card.type === 'bug' && (
           <button type="button" className="btn primary" disabled={!picked} onClick={() => answer(picked)}>
             {picked ? `Fix line ${picked}` : 'Pick a line'}
@@ -167,15 +170,17 @@ export function FlashCard({ card, behind = 0, nextLabel = 'Next card', onAnswer,
   );
 }
 
+const verdict = (choice, correct) => (correct ? 'Correct' : choice === NO_IDEA ? 'Here’s the answer' : 'Not quite');
+
 function Back({ card, choice, correct }) {
   return (
     <>
-      <p className={`verdict ${correct ? 'right' : 'wrong'}`}>
-        {correct ? <CheckIcon /> : <CrossIcon />}
-        {correct ? 'Correct' : 'Not quite'}
+      <p className={`verdict ${correct ? 'right' : choice === NO_IDEA ? '' : 'wrong'}`}>
+        {correct ? <CheckIcon /> : choice === NO_IDEA ? <FlipIcon /> : <CrossIcon />}
+        {verdict(choice, correct)}
       </p>
       <Answer card={card} />
-      {!correct && (
+      {!correct && choice !== NO_IDEA && (
         <p className="your-pick">
           You picked {card.type === 'bug' ? `line ${choice}` : card.type === 'approach' ? `“${card.options[choice]}”` : <code>{card.options[choice]}</code>}
         </p>

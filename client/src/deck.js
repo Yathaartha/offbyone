@@ -20,6 +20,7 @@ export function shuffle(list) {
 }
 
 // Filters live in the URL: ?difficulty=easy,hard&type=bug&topic=Trees
+// /study?due=1 is review only, and /study?card=<id> shows a single card.
 // An empty filter means "any".
 export const noFilters = { difficulty: [], type: [], topic: [] };
 
@@ -42,7 +43,11 @@ export const isDue = (progress, card, now = Date.now()) => {
 };
 export const isLearned = (progress, card) => (progress.cards[card.id]?.box ?? 0) >= LEARNED_BOX;
 
-/** Due cards first, then new ones, then whatever comes due soonest. */
+/**
+ * Due cards first, then new ones, then whatever comes due soonest. Two cards on
+ * the same problem can give each other away, so they share a session only when
+ * there is nothing else to fill it with.
+ */
 export function buildSession(cards, progress) {
   const due = [];
   const fresh = [];
@@ -51,5 +56,12 @@ export function buildSession(cards, progress) {
     (!progress.cards[card.id] ? fresh : isDue(progress, card) ? due : later).push(card);
   }
   later.sort((a, b) => progress.cards[a.id].due - progress.cards[b.id].due);
-  return shuffle([...due, ...fresh, ...later].slice(0, SESSION_SIZE));
+  const problems = new Set();
+  const first = [];
+  const repeats = [];
+  for (const card of [...due, ...fresh, ...later]) {
+    (problems.has(card.lc) ? repeats : first).push(card);
+    problems.add(card.lc);
+  }
+  return shuffle([...first, ...repeats].slice(0, SESSION_SIZE));
 }

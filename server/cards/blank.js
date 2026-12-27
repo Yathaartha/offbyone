@@ -739,4 +739,130 @@ export default [
     why: 'With a star you either skip the pair, `go(i, j + 2)`, or use up one letter and stay on the same pair so it can match again. Moving j forward would allow only one match.',
     remember: 'Star: skip it, or eat one letter and stay.',
   },
+  {
+    id: 'bl-power-of-two', difficulty: 'easy', topic: 'Bit Manipulation',
+    title: 'Power of Two', lc: 231, slug: 'power-of-two',
+    prompt: 'Return whether n is a power of two, without a loop.',
+    code: `def is_power_of_two(n):
+    return n > 0 and ____`,
+    options: ['n & (n - 1) == 0', 'n & (n + 1) == 0', 'n & 1 == 0', 'n ^ (n - 1) == 0'],
+    why: 'A power of two has exactly one 1 bit. Clearing the lowest 1 bit with `n & (n - 1)` then leaves nothing. `n & 1 == 0` only says that n is even.',
+    remember: 'Powers of two have a single 1 bit.',
+  },
+  {
+    id: 'bl-single-number-ii', difficulty: 'medium', topic: 'Bit Manipulation',
+    title: 'Single Number II', lc: 137, slug: 'single-number-ii',
+    prompt: 'Every number appears three times except one. Find it with O(1) space.',
+    code: `def single_number(nums):
+    res = 0
+    for bit in range(32):
+        ones = sum((n >> bit) & 1 for n in nums)
+        if ____:
+            res |= 1 << bit
+    return res if res < 2**31 else res - 2**32`,
+    options: ['ones % 3', 'ones % 2', 'ones == 3', 'ones > 3'],
+    why: 'The tripled numbers add 0 or 3 to each bit’s count. Whatever is left after dividing by 3 comes from the single number. The last line turns the 32-bit result back into a negative number when needed.',
+    remember: 'Count each bit on its own, modulo the number of repeats.',
+  },
+  {
+    id: 'bl-replace-words', difficulty: 'medium', topic: 'Tries',
+    title: 'Replace Words', lc: 648, slug: 'replace-words',
+    prompt: 'Replace each word with the shortest root it starts with.',
+    code: `def replace_words(roots, sentence):
+    trie = {}
+    for root in roots:
+        node = trie
+        for ch in root:
+            node = node.setdefault(ch, {})
+        node["end"] = root
+    def shorten(word):
+        node = trie
+        for ch in word:
+            if ____:
+                break
+            node = node[ch]
+        return node.get("end", word)
+    return " ".join(map(shorten, sentence.split()))`,
+    options: ['ch not in node or "end" in node', 'ch not in node', '"end" in node', 'ch in node'],
+    why: 'Stop for either of two reasons: the trie has no such letter, or a root has just been completed. Without the second check you walk on and return a longer root.',
+    remember: 'Walking down a trie meets shorter words first.',
+  },
+  {
+    id: 'bl-word-dictionary', difficulty: 'medium', topic: 'Tries',
+    title: 'Design Add and Search Words', lc: 211, slug: 'design-add-and-search-words-data-structure',
+    prompt: 'In a search, “.” matches any single letter.',
+    code: `class WordDictionary:
+    def __init__(self):
+        self.root = {}
+
+    def add(self, word):
+        node = self.root
+        for ch in word:
+            node = node.setdefault(ch, {})
+        node["end"] = {}
+
+    def search(self, word):
+        def go(node, i):
+            if i == len(word):
+                return "end" in node
+            if word[i] == ".":
+                return any(go(kid, i + 1)
+                           for kid in ____)
+            kid = node.get(word[i])
+            return kid is not None and go(kid, i + 1)
+        return go(self.root, 0)`,
+    options: ['node.values()', 'node.keys()', 'node', 'self.root.values()'],
+    why: 'A dot could be any letter, so try every child of the current node. The children are the dict’s values. Its keys are only the letters.',
+    remember: 'A wildcard in a trie means branching into every child.',
+  },
+  {
+    id: 'bl-assign-cookies', difficulty: 'easy', topic: 'Greedy & Intervals',
+    title: 'Assign Cookies', lc: 455, slug: 'assign-cookies',
+    prompt: 'Each child needs a cookie at least as big as their greed. How many children can be happy?',
+    code: `def content_children(greed, cookies):
+    greed.sort()
+    i = 0
+    for size in sorted(cookies):
+        if i < len(greed) and ____:
+            i += 1
+    return i`,
+    options: ['size >= greed[i]', 'size > greed[i]', 'size <= greed[i]', 'size == greed[i]'],
+    why: 'Give each cookie to the least greedy child still waiting, if it is big enough. If it isn’t, it is too small for everyone else too, so move on to a bigger one.',
+    remember: 'Greedy matching: sort both sides and serve the easiest first.',
+  },
+  {
+    id: 'bl-insert-interval', difficulty: 'medium', topic: 'Greedy & Intervals',
+    title: 'Insert Interval', lc: 57, slug: 'insert-interval',
+    prompt: 'Add an interval to a sorted list and merge what overlaps. Touching ends count as overlap.',
+    code: `def insert(ranges, new):
+    out, i, n = [], 0, len(ranges)
+    while i < n and ranges[i][1] < new[0]:
+        out.append(ranges[i])
+        i += 1
+    while i < n and ____:
+        new = [min(new[0], ranges[i][0]),
+               max(new[1], ranges[i][1])]
+        i += 1
+    return out + [new] + ranges[i:]`,
+    options: ['ranges[i][0] <= new[1]', 'ranges[i][0] < new[1]', 'ranges[i][1] <= new[1]', 'ranges[i][0] <= new[0]'],
+    why: 'The first loop has skipped everything that ends before the new interval starts. After that, a range overlaps as long as it starts no later than the new one ends.',
+    remember: 'Two ranges overlap when each starts before the other ends.',
+  },
+  {
+    id: 'bl-non-overlapping', difficulty: 'medium', topic: 'Greedy & Intervals',
+    title: 'Non-overlapping Intervals', lc: 435, slug: 'non-overlapping-intervals',
+    prompt: 'Remove as few intervals as possible so that none overlap.',
+    code: `def erase_overlap(intervals):
+    removed, last = 0, -inf
+    intervals.sort(key=lambda x: ____)
+    for start, end in intervals:
+        if start >= last:
+            last = end
+        else:
+            removed += 1
+    return removed`,
+    options: ['x[1]', 'x[0]', 'x[1] - x[0]', '-x[1]'],
+    why: 'Keeping the interval that ends first leaves the most room for the rest. Sorting by start can keep one that starts early and blocks everything after it. A short interval can still overlap two others.',
+    remember: 'To fit in the most intervals, sort by end.',
+  },
 ];
