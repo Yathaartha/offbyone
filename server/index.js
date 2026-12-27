@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import express from 'express';
 import { createApp } from './app.js';
 import { openDb } from './db.js';
@@ -9,8 +10,22 @@ const root = join(import.meta.dirname, '..');
 const dev = process.argv.includes('--dev');
 const port = Number(process.env.PORT ?? 5180);
 
-const db = openDb(process.env.DB_PATH ?? join(root, 'data', 'app.db'));
-const app = createApp(db, { dev, trustProxy: process.env.TRUST_PROXY === '1' });
+let dbUrl = process.env.DATABASE_URL;
+if (!dbUrl) {
+  // Render's free servers wipe their files on every restart, accounts included.
+  if (process.env.RENDER) {
+    console.error('Set DATABASE_URL and DATABASE_TOKEN. Files on this server do not survive a restart.');
+    process.exit(1);
+  }
+  mkdirSync(join(root, 'data'), { recursive: true });
+  dbUrl = pathToFileURL(join(root, 'data', 'app.db')).href;
+}
+const db = await openDb(dbUrl, process.env.DATABASE_TOKEN);
+const app = createApp(db, {
+  dev,
+  trustProxy: process.env.TRUST_PROXY === '1',
+  ipHeader: process.env.CLIENT_IP_HEADER,
+});
 const server = createServer(app);
 
 if (dev) {

@@ -17,8 +17,12 @@ For production, run `npm run build` and then `npm start`.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `5180` | Port to listen on |
-| `DB_PATH` | `data/app.db` | SQLite file. Keep it on a disk that survives restarts, and back it up |
+| `DATABASE_URL` | `data/app.db` | `file:...` for a SQLite file, or the `libsql://...` address of a hosted Turso database |
+| `DATABASE_TOKEN` | none | Access token for the Turso database. Keep it secret |
 | `TRUST_PROXY` | off | Set to `1` behind one HTTPS proxy, so cookies are marked secure and rate limits see real addresses |
+| `CLIENT_IP_HEADER` | none | Header the host uses for the visitor’s address. Set it only if the host always overwrites it |
+
+`render.yaml` sets this up on Render’s free plan. Free servers wipe their files on every restart, so accounts live in a Turso database.
 
 ## Where things are
 

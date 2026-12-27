@@ -1,18 +1,31 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test, { after, before } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { createApp } from '../server/app.js';
 import { openDb } from '../server/db.js';
 
 let base;
 let server;
-const db = openDb(':memory:');
+const dir = mkdtempSync(join(tmpdir(), 'offbyone-'));
+const db = await openDb(pathToFileURL(join(dir, 'test.db')).href);
 
 before(async () => {
   server = createApp(db, { authLimit: 100 }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}/api`;
 });
-after(() => server.close());
+after(() => {
+  server.close();
+  db.close();
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // Windows can hold on to the file for a moment. It is only a temp file.
+  }
+});
 
 function client() {
   let cookie = '';
@@ -52,9 +65,16 @@ test('bad sign-ups name the field', async () => {
   assert.equal((await c('POST', '/signup', { ...ada, password: 'short' })).body.field, 'password');
 });
 
-test('passwords and session tokens are stored hashed', () => {
-  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM users').all()).includes('correct horse'));
-  assert.ok(db.prepare('SELECT token_hash FROM sessions').all().every((s) => /^[0-9a-f]{64}$/.test(s.token_hash)));
+test('two sign-ups at once make one account', async () => {
+  const twin = { ...ada, email: 'twin@example.com' };
+  const made = await Promise.all([1, 2, 3].map(() => client()('POST', '/signup', twin)));
+  assert.deepEqual(made.map((r) => r.status).sort(), [201, 409, 409]);
+});
+
+test('passwords and session tokens are stored hashed', async () => {
+  assert.ok(!JSON.stringify(await db.all('SELECT * FROM users')).includes('correct horse'));
+  const sessions = await db.all('SELECT token_hash FROM sessions');
+  assert.ok(sessions.length && sessions.every((s) => /^[0-9a-f]{64}$/.test(s.token_hash)));
 });
 
 test('the server grades answers, ignores repeats and drops junk', async () => {
@@ -91,11 +111,11 @@ test('deleting an account removes everything', async () => {
   const user = { ...ada, email: 'd@example.com' };
   await c('POST', '/signup', user);
   await c('POST', '/reviews', { events: [event('0009', 0)] });
-  const { id } = db.prepare("SELECT id FROM users WHERE email = 'd@example.com'").get();
+  const { id } = await db.get("SELECT id FROM users WHERE email = 'd@example.com'");
   assert.equal((await c('DELETE', '/me', { password: 'nope' })).status, 400);
   assert.equal((await c('DELETE', '/me', { password: user.password })).status, 204);
   for (const table of ['reviews', 'sessions']) {
-    assert.equal(db.prepare(`SELECT count(*) n FROM ${table} WHERE user_id = ?`).get(id).n, 0);
+    assert.equal((await db.get(`SELECT count(*) n FROM ${table} WHERE user_id = ?`, id)).n, 0);
   }
 });
 

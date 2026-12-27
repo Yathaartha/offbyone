@@ -1,5 +1,5 @@
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { applyEvents, emptyProgress, isCorrect } from '../shared/progress.js';
 import { checkPassword, createSessions, hashPassword } from './auth.js';
@@ -36,7 +36,7 @@ function toRow(e) {
   return [e.id, card.id, e.choice, isCorrect(card, e.choice) ? 'correct' : 'wrong', at, day];
 }
 
-export function createApp(db, { dev = false, trustProxy = false, authLimit = 20 } = {}) {
+export function createApp(db, { dev = false, trustProxy = false, ipHeader, authLimit = 20 } = {}) {
   const app = express();
   const sessions = createSessions(db);
   if (trustProxy) app.set('trust proxy', 1);
@@ -65,29 +65,22 @@ export function createApp(db, { dev = false, trustProxy = false, authLimit = 20 
     limit: authLimit,
     standardHeaders: true,
     legacyHeaders: false,
+    // Some hosts put several proxies in front and pass the visitor's address in a header.
+    keyGenerator: (req) => ipKeyGenerator((ipHeader && req.get(ipHeader)) || req.ip),
     message: { error: 'Too many attempts. Try again in 15 minutes.' },
   });
 
-  const q = {
-    userByEmail: db.prepare('SELECT * FROM users WHERE email = ?'),
-    addUser: db.prepare('INSERT INTO users (name, email, password, created_at) VALUES (?, ?, ?, ?)'),
-    setPassword: db.prepare('UPDATE users SET password = ? WHERE id = ?'),
-    deleteUser: db.prepare('DELETE FROM users WHERE id = ?'),
-    addReview: db.prepare(`
-      INSERT OR IGNORE INTO reviews (user_id, id, card_id, choice, outcome, at, day)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`),
-    reviews: db.prepare(`
-      SELECT card_id AS cardId, outcome, at, day FROM reviews
-      WHERE user_id = ? ORDER BY at, rowid`),
-  };
   const dummyHash = hashPassword('not a real password');
 
-  const account = (user) => ({
-    user: { name: user.name, email: user.email },
-    progress: applyEvents(emptyProgress(), q.reviews.all(user.id)),
-  });
-  const requireUser = (req, res, next) => {
-    req.user = sessions.user(req);
+  const account = async (user) => {
+    const events = await db.all(
+      'SELECT card_id AS cardId, outcome, at, day FROM reviews WHERE user_id = ? ORDER BY at, rowid',
+      user.id,
+    );
+    return { user: { name: user.name, email: user.email }, progress: applyEvents(emptyProgress(), events) };
+  };
+  const requireUser = async (req, res, next) => {
+    req.user = await sessions.user(req);
     if (!req.user) throw new HttpError(401, 'Log in to continue.');
     next();
   };
@@ -101,9 +94,9 @@ export function createApp(db, { dev = false, trustProxy = false, authLimit = 20 
     res.set('Cache-Control', 'no-cache').json(cards);
   });
 
-  api.get('/me', (req, res) => {
-    const user = sessions.user(req);
-    res.json(user ? account(user) : { user: null, progress: emptyProgress() });
+  api.get('/me', async (req, res) => {
+    const user = await sessions.user(req);
+    res.json(user ? await account(user) : { user: null, progress: emptyProgress() });
   });
 
   api.post('/signup', limitAuth, async (req, res) => {
@@ -114,61 +107,68 @@ export function createApp(db, { dev = false, trustProxy = false, authLimit = 20 
       throw new HttpError(400, 'Enter an email address like name@example.com.', 'email');
     }
     const password = await hashPassword(validPassword(req.body?.password));
-    if (q.userByEmail.get(email)) {
-      throw new HttpError(409, 'That email already has an account. Log in instead.', 'email');
-    }
-    const { lastInsertRowid } = q.addUser.run(name, email, password, Date.now());
-    sessions.start(req, res, lastInsertRowid);
+    const added = await db.get(
+      `INSERT INTO users (name, email, password, created_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (email) DO NOTHING RETURNING id`,
+      name, email, password, Date.now(),
+    );
+    if (!added) throw new HttpError(409, 'That email already has an account. Log in instead.', 'email');
+    await sessions.start(req, res, added.id);
     res.status(201).json({ user: { name, email }, progress: emptyProgress() });
   });
 
   api.post('/login', limitAuth, async (req, res) => {
-    const user = q.userByEmail.get(text(req.body?.email).trim().toLowerCase());
+    const user = await db.get('SELECT * FROM users WHERE email = ?', text(req.body?.email).trim().toLowerCase());
     // Check against a dummy hash when there's no such user, so timing doesn't tell.
     const ok = await checkPassword(
       text(req.body?.password).slice(0, 200),
       user?.password ?? (await dummyHash),
     );
     if (!user || !ok) throw new HttpError(401, "That email and password don't match.");
-    sessions.start(req, res, user.id);
-    res.json(account(user));
+    await sessions.start(req, res, user.id);
+    res.json(await account(user));
   });
 
-  api.post('/logout', (req, res) => {
-    sessions.end(req, res);
+  api.post('/logout', async (req, res) => {
+    await sessions.end(req, res);
     res.status(204).end();
   });
 
   api.post('/password', limitAuth, requireUser, async (req, res) => {
     await confirmPassword(req.user, req.body?.current, 'current');
     const password = await hashPassword(validPassword(req.body?.next, 'next'));
-    q.setPassword.run(password, req.user.id);
-    sessions.endAll(req.user.id);
-    sessions.start(req, res, req.user.id);
+    await sessions.start(req, res, req.user.id, [
+      ['UPDATE users SET password = ? WHERE id = ?', password, req.user.id],
+      ['DELETE FROM sessions WHERE user_id = ?', req.user.id],
+    ]);
     res.status(204).end();
   });
 
   api.delete('/me', limitAuth, requireUser, async (req, res) => {
     await confirmPassword(req.user, req.body?.password, 'password');
-    sessions.end(req, res);
-    q.deleteUser.run(req.user.id);
+    await db.batch([
+      ['DELETE FROM reviews WHERE user_id = ?', req.user.id],
+      ['DELETE FROM sessions WHERE user_id = ?', req.user.id],
+      ['DELETE FROM users WHERE id = ?', req.user.id],
+    ]);
+    await sessions.end(req, res);
     res.status(204).end();
   });
 
-  api.post('/reviews', requireUser, (req, res) => {
+  api.post('/reviews', requireUser, async (req, res) => {
     const events = req.body?.events;
     if (!Array.isArray(events) || events.length > MAX_EVENTS) {
       throw new HttpError(400, `Send a list of up to ${MAX_EVENTS} events.`);
     }
-    db.exec('BEGIN');
-    try {
-      for (const row of events.map(toRow)) if (row) q.addReview.run(req.user.id, ...row);
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
-    res.json(account(req.user));
+    await db.batch(
+      events.map(toRow).filter(Boolean).map((row) => [
+        `INSERT OR IGNORE INTO reviews (user_id, id, card_id, choice, outcome, at, day)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        req.user.id,
+        ...row,
+      ]),
+    );
+    res.json(await account(req.user));
   });
 
   api.use(() => {

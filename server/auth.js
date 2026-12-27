@@ -26,32 +26,33 @@ function readToken(req) {
 }
 
 export function createSessions(db) {
-  const insert = db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)');
-  const find = db.prepare(`
-    SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.token_hash = ? AND s.expires_at > ?`);
-  const remove = db.prepare('DELETE FROM sessions WHERE token_hash = ?');
-  const removeForUser = db.prepare('DELETE FROM sessions WHERE user_id = ?');
-  const removeExpired = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
-
   const cookieOptions = (req) => ({ httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
 
   return {
-    start(req, res, userId) {
-      removeExpired.run(Date.now());
+    /** `before`: statements to run in the same transaction, ahead of the new session. */
+    async start(req, res, userId, before = []) {
       const token = randomBytes(32).toString('base64url');
-      insert.run(hashToken(token), userId, Date.now() + SESSION_MS);
+      await db.batch([
+        ...before,
+        ['DELETE FROM sessions WHERE expires_at <= ?', Date.now()],
+        ['INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hashToken(token), userId, Date.now() + SESSION_MS],
+      ]);
       res.cookie(COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_MS });
     },
-    user(req) {
+    async user(req) {
       const token = readToken(req);
-      return token ? find.get(hashToken(token), Date.now()) : undefined;
+      if (!token) return undefined;
+      return db.get(
+        `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = ? AND s.expires_at > ?`,
+        hashToken(token),
+        Date.now(),
+      );
     },
-    end(req, res) {
+    async end(req, res) {
       const token = readToken(req);
-      if (token) remove.run(hashToken(token));
+      if (token) await db.run('DELETE FROM sessions WHERE token_hash = ?', hashToken(token));
       res.clearCookie(COOKIE, cookieOptions(req));
     },
-    endAll: (userId) => removeForUser.run(userId),
   };
 }
