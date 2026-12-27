@@ -3,7 +3,7 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { applyEvents, emptyProgress, isCorrect } from '../shared/progress.js';
 import { checkPassword, createSessions, hashPassword } from './auth.js';
-import { cards } from './cards/index.js';
+import { cards } from '../shared/cards/index.js';
 
 const cardsById = new Map(cards.map((c) => [c.id, c]));
 const MAX_EVENTS = 500;
@@ -89,10 +89,6 @@ export function createApp(db, { dev = false, trustProxy = false, ipHeader, authL
       throw new HttpError(400, "That password isn't right.", field);
     }
   };
-
-  api.get('/cards', (req, res) => {
-    res.set('Cache-Control', 'no-cache').json(cards);
-  });
 
   api.get('/me', async (req, res) => {
     const user = await sessions.user(req);

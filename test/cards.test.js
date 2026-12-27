@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadPyodide } from 'pyodide';
-import { cards } from '../server/cards/index.js';
+import { cards } from '../shared/cards/index.js';
 import { checks, prelude } from './card-checks.js';
 
 test('cards are well formed', () => {

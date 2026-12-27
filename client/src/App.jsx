@@ -12,7 +12,7 @@ import Study from './pages/Study.jsx';
 const TITLES = { '/': 'Off by One: flash cards for LeetCode', '/study': 'Practice', '/cards': 'Cards', '/progress': 'Progress', '/account': 'Account', '/login': 'Log in', '/signup': 'Create an account' };
 
 export default function App() {
-  const { cards, loadError, load } = useStore();
+  const { ready, unsaved } = useStore();
   const [path] = useLocation();
   const studying = path === '/study';
 
@@ -22,25 +22,18 @@ export default function App() {
     document.title = path === '/' ? title : `${title} · Off by One`;
   }, [path]);
 
-  if (!cards) {
-    return (
-      <main className="center-note">
-        {loadError ? (
-          <>
-            <h1>Couldn’t load the cards</h1>
-            <p>{loadError}</p>
-            <button type="button" className="btn primary" onClick={load}>Try again</button>
-          </>
-        ) : (
-          <p role="status">Dealing the cards…</p>
-        )}
-      </main>
-    );
+  if (!ready) {
+    return <main className="center-note"><p role="status">Dealing the cards…</p></main>;
   }
 
   return (
     <>
       {!studying && <Nav path={path} />}
+      {!studying && unsaved > 0 && (
+        <p className="unsaved" role="status">
+          {unsaved === 1 ? '1 answer is' : `${unsaved} answers are`} saved on this device only. We’ll add {unsaved === 1 ? 'it' : 'them'} to your account when the server can be reached.
+        </p>
+      )}
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/study" component={Study} />

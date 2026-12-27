@@ -27,14 +27,20 @@ For production, run `npm run build` and then `npm start`.
 ## Where things are
 
 - `server/`: Express API, sign-in and SQLite storage
-- `server/cards/`: the cards, one file per type. The format is described in `index.js`
+- `shared/cards/`: the cards, one file per type. The format is described in `index.js`
 - `shared/progress.js`: grading and the review schedule, used by server and browser
-- `client/`: React front end
+- `client/`: React front end. `src/sync.js` keeps answers on the device until the server has them
 - `test/card-checks.js`: a Python check for each card with code
 
 ## Add a card
 
-Add it to a file in `server/cards/`, with the right answer first in `options`. If it has code, add a check with the same id to `test/card-checks.js`. `npm test` runs the code in Python: the right answer has to pass, and every wrong option has to fail.
+Add it to a file in `shared/cards/`, with the right answer first in `options`. If it has code, add a check with the same id to `test/card-checks.js`. `npm test` runs the code in Python: the right answer has to pass, and every wrong option has to fail.
+
+## Offline
+
+In the production build a service worker (`client/sw.js`) keeps the app on the device, cards included, so after one visit it opens without a connection. Answers given offline are sent when the connection is back. Signing up, logging in and logging out still need the server. After a deploy, people get the new version the second time they open the app.
+
+Browsers allow this only over HTTPS or on `localhost`, and `npm run dev` leaves it off.
 
 ## How review works
 

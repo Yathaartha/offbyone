@@ -29,6 +29,18 @@ const app = createApp(db, {
 const server = createServer(app);
 
 if (dev) {
+  // If this browser has the built app saved from this address, clear it, or it
+  // would be shown instead of the code you're editing.
+  app.get('/sw.js', (req, res) => {
+    res.type('js').send(`
+      self.addEventListener('install', () => self.skipWaiting());
+      self.addEventListener('activate', (e) => e.waitUntil((async () => {
+        for (const name of await caches.keys()) if (name.startsWith('offbyone-')) await caches.delete(name);
+        await self.registration.unregister();
+        for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url);
+      })()));
+    `);
+  });
   const { createServer: createVite } = await import('vite');
   const vite = await createVite({
     root: join(root, 'client'),
@@ -43,6 +55,8 @@ if (dev) {
     process.exit(1);
   }
   app.use('/assets', express.static(join(dist, 'assets'), { immutable: true, maxAge: '1y' }));
+  // A missing file must be a 404, not the page below, or a browser could keep the page as a script.
+  app.use('/assets', (req, res) => res.sendStatus(404));
   app.use(express.static(dist));
   app.get('/{*path}', (req, res) => res.sendFile('index.html', { root: dist }));
 }
