@@ -1,0 +1,10 @@
+{
+  "name": "Off by One",
+  "short_name": "Off by One",
+  "description": "Flash cards for LeetCode problems",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eceef3",
+  "theme_color": "#eceef3",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
